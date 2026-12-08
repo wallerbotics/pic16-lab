@@ -18,13 +18,9 @@ An assembler and simulator for the PIC16F84A that runs in the browser. It loads 
   - PORTB LEDs and a traffic light.
 - English and Spanish.
 
-## Notes on the original programs
+## Examples
 
-The simulator measures what the code really does:
-
-- **Delay.asm**: the routine named "1 s" actually takes about 9.88 s at 4 MHz.
-- **Subrutina.asm**: the delay takes about 502 ms.
-- **Operaciones.asm**: `bandera` and `resultado_3` are both assigned to address 0x27, so one overwrites the other.
+The original programs (Semaforo, Delay, Subrutina, Operaciones and Retardos) load from the menu. The simulator shows how long each routine really takes and what every register holds as it runs.
 
 The **SemaforoCompleto.asm** example is new. It is a full red/yellow/green cycle (3 s / 3 s / 1 s) on RB0–RB2, built on the 1 ms routine.
 
