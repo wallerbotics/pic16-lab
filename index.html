@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIC16 Lab · Assembly simulator</title>
+<meta name="description" content="A PIC16F84A assembly simulator in the browser: assemble, step through and run real programs with registers, stack, timing and a traffic-light board.">
+<meta name="theme-color" content="#0a0f1e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PIC16 Lab · Assembly simulator">
+<meta property="og:description" content="Write, assemble and run PIC16F84A assembly in your browser, with registers, stack, 4 MHz timing and a traffic-light board.">
+<meta property="og:url" content="https://wallerbotics.github.io/pic16-lab/">
+<meta property="og:image" content="https://wallerbotics.github.io/pic16-lab/og-image.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=2">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="PIC16 Lab">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="5" width="22" height="30" rx="3" fill="#18233f" stroke="#2ee6a8" stroke-width="2"/><circle cx="20" cy="9.5" r="1.6" fill="#2ee6a8"/><g stroke="#8fa3c7" stroke-width="2" stroke-linecap="round"><path d="M4 11h5M4 17h5M4 23h5M4 29h5M31 11h5M31 17h5M31 23h5M31 29h5"/></g></svg>
+    <span><b>PIC16 Lab</b><small data-i18n="tagline"></small></span>
+  </a>
+  <div class="top-actions">
+    <label class="select"><span data-i18n="examples"></span>
+      <select id="example">
+        <option value="semaforo_completo" data-i18n="exSemaforoCompleto"></option>
+        <option value="semaforo" data-i18n="exSemaforo"></option>
+        <option value="delay" data-i18n="exDelay"></option>
+        <option value="subrutina" data-i18n="exSubrutina"></option>
+        <option value="operaciones" data-i18n="exOperaciones"></option>
+        <option value="retardos" data-i18n="exRetardos"></option>
+      </select>
+    </label>
+    <a class="ghost" href="https://wallerbotics.github.io/" data-i18n="portfolio"></a>
+    <a class="ghost" href="https://github.com/wallerbotics/microcontroladores" target="_blank" rel="noreferrer" data-i18n="code"></a>
+    <button class="lang" id="lang" type="button" aria-label="Language"></button>
+  </div>
+</header>
+
+<div class="toolbar" role="toolbar">
+  <div class="group">
+    <button id="btnRun" class="btn primary" type="button"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg><span data-i18n="run"></span></button>
+    <button id="btnStep" class="btn" type="button"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z"/></svg><span data-i18n="step"></span></button>
+    <button id="btnReset" class="btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 11-5 5H5a7 7 0 107-7z"/></svg><span data-i18n="reset"></span></button>
+  </div>
+  <label class="select speed"><span data-i18n="speed"></span>
+    <select id="speed">
+      <option value="8" data-i18n="spSlow"></option>
+      <option value="200" data-i18n="spMedium"></option>
+      <option value="real" data-i18n="spReal" selected></option>
+      <option value="max" data-i18n="spMax"></option>
+    </select>
+  </label>
+  <div class="status" aria-live="polite">
+    <span class="pill" id="state"></span>
+    <span class="kv"><small data-i18n="simTime"></small><b id="time">0 µs</b></span>
+    <span class="kv"><small data-i18n="cycles"></small><b id="cycles">0</b></span>
+    <span class="kv hide-sm"><small data-i18n="instructions"></small><b id="instr">0</b></span>
+  </div>
+</div>
+
+<main class="layout">
+  <section class="panel editor-panel">
+    <div class="panel-head"><h2 id="fileName">program.asm</h2><span class="muted" id="sizeInfo"></span></div>
+    <div class="editor" id="editor">
+      <div class="gutter" id="gutter" aria-hidden="true"></div>
+      <div class="code-wrap">
+        <pre class="highlight" id="highlight" aria-hidden="true"></pre>
+        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Assembly source"></textarea>
+      </div>
+    </div>
+    <p class="hint" data-i18n="hint"></p>
+  </section>
+
+  <aside class="side">
+    <section class="panel board-panel">
+      <div class="panel-head"><h2 data-i18n="board"></h2></div>
+      <div class="board">
+        <div class="chip" aria-hidden="true">
+          <div class="pins left"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="die"><span class="notch"></span><b>PIC16F84A</b><small>4 MHz</small></div>
+          <div class="pins right"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="leds" id="leds"></div>
+        <div class="traffic" aria-label="Traffic light">
+          <div class="pole"><span class="lamp red" id="lampR"></span><span class="lamp amber" id="lampY"></span><span class="lamp green" id="lampG"></span></div>
+          <small data-i18n="trafficLight"></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 data-i18n="cpu"></h2></div>
+      <div class="cpu">
+        <div class="reg big"><small>W</small><b id="regW">0x00</b><span id="regWbin" class="bin"></span></div>
+        <div class="reg big"><small>PC</small><b id="regPC">0x000</b><span id="regPCinstr" class="bin"></span></div>
+        <div class="flags" id="flags"></div>
+      </div>
+    </section>
+
+    <div class="two">
+      <section class="panel">
+        <div class="panel-head"><h2 data-i18n="stack"></h2><span class="muted" id="depth"></span></div>
+        <ol class="stack" id="stack"></ol>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2 data-i18n="watch"></h2></div>
+        <div class="watch" id="watch"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><h2 data-i18n="registers"></h2></div>
+      <div class="ram" id="ram"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 data-i18n="messages"></h2></div>
+      <ul class="messages" id="messages"></ul>
+    </section>
+  </aside>
+</main>
+
+<footer class="foot"><span data-i18n="footer"></span> · <a href="https://github.com/wallerbotics/pic16-lab" target="_blank" rel="noreferrer">github.com/wallerbotics/pic16-lab</a></footer>
+
+<script type="module" src="js/ui.js?v=2"></script>
+</body>
+</html>
